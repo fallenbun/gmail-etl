@@ -22,6 +22,7 @@ def main():
         "noreply@taxcom.ru",
         "info@ofd-magnit.ru"
     ]
+    connection = None
     try:
         connection = psycopg2.connect(**credentials)
         logger.info(f"Connection succeeded")
@@ -30,8 +31,9 @@ def main():
 
     except psycopg2.Error as error:
         logger.error(f"Error connecting to the database: {error}")
-    finally:
-        connection.close()
+    finally:        
+        if connection is not None:
+            connection.close()
 
 if __name__ == "__main__":
     main()

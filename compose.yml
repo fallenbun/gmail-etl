@@ -48,10 +48,14 @@ services:
       - POSTGRES_USER=${POSTGRES_MASTER_USER}
       - POSTGRES_PASSWORD=${POSTGRES_MASTER_PASSWORD}
       - POSTGRES_INITDB_ARGS=${POSTGRES_MASTER_INITDB_ARGS}
+      - AIRFLOW_USER=${AIRFLOW_DB_USER}
       - AIRFLOW_PASSWORD=${POSTGRES_MASTER_AIRFLOW_PASSWORD}
+      - MB_DB_USER=${MB_DB_USER}
+      - MB_DB_PASSWORD=${POSTGRES_MASTER_MB_PASSWORD}
     volumes:
       - ./docker/postgres:/docker-entrypoint-initdb.d
       - master-pgdata:/var/lib/postgresql/data
+      - ./pg-conf/pg_hba.conf:/etc/postgresql/pg_hba.conf
     ports:
      - ${POSTGRES_MASTER_PORT}:5432
     healthcheck:
@@ -73,6 +77,7 @@ services:
       - POSTGRES_PASSWORD=${AIRFLOW_DB_PASSWORD}
     volumes:
       - airflow-pgdata:/var/lib/postgresql/data
+      - ./pg-conf/pg_hba.conf:/etc/postgresql/pg_hba.conf
     ports:
      - ${AIRFLOW_DB_PORT}:5432
     healthcheck:
@@ -160,7 +165,7 @@ services:
     #command: sleep infinity # for development
     environment:
       PY_HOST: postgres-master
-      PY_PORT: 5432
+      PY_PORT: ${POSTGRES_MASTER_PORT}
       PY_DBNAME: ${POSTGRES_MASTER_DB}
       PY_USER: ${POSTGRES_MASTER_USER}
       PY_PASSWORD: ${POSTGRES_MASTER_PASSWORD}
@@ -182,6 +187,54 @@ services:
       dockerfile: docker/dbt/Dockerfile
     image: dbt-image
 
+  metabase-postgres:
+    image: postgres:17
+    container_name: metabase-postgres
+    environment:
+      - POSTGRES_DB=${MB_DB_NAME}
+      - POSTGRES_PORT=${MB_DB_PORT}
+      - POSTGRES_USER=${MB_DB_USER}
+      - POSTGRES_PASSWORD=${MB_DB_PASSWORD}
+    volumes:
+      - metabase-pgdata:/var/lib/postgresql/data
+      - ./pg-conf/pg_hba.conf:/etc/postgresql/pg_hba.conf
+    ports:
+     - ${MB_DB_PORT}:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - dwh_network
+  metabase:
+    image: metabase/metabase:latest
+    container_name: metabase
+    hostname: metabase
+    volumes:
+      - /dev/urandom:/dev/random:ro
+    ports:
+      - 3000:3000
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: ${MB_DB_NAME}
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${MB_DB_USER}
+      MB_DB_PASS: ${MB_DB_PASSWORD}
+      MB_DB_HOST: metabase-postgres
+    networks:
+      - dwh_network
+    depends_on:
+      metabase-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: curl --fail -I http://localhost:3000/api/health || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
 networks:
   dwh_network:
     name: dwh_network
@@ -190,3 +243,4 @@ networks:
 volumes:
   master-pgdata:
   airflow-pgdata:
+  metabase-pgdata:
