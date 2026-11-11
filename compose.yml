@@ -217,12 +217,7 @@ services:
     ports:
       - 3000:3000
     environment:
-      MB_DB_TYPE: postgres
-      MB_DB_DBNAME: ${MB_DB_NAME}
-      MB_DB_PORT: 5432
-      MB_DB_USER: ${MB_DB_USER}
-      MB_DB_PASS: ${MB_DB_PASSWORD}
-      MB_DB_HOST: metabase-postgres
+      MB_DB_CONNECTION_URI: postgresql://${MB_DB_USER}:${MB_DB_PASSWORD}@metabase-postgres:5432/${MB_DB_NAME}?sslmode=disable
     networks:
       - dwh_network
     depends_on:

@@ -13,5 +13,5 @@ psql -v ON_ERROR_STOP=1 \
     GRANT ALL PRIVILEGES ON DATABASE :"db_name" TO :"airflow_user";
 
     CREATE USER :"mb_db_user" WITH PASSWORD :'mb_db_password';
-    GRANT ALL PRIVILEGES ON DATABASE :"db_name" TO :"mb_db_user";
+    GRANT CONNECT ON DATABASE :"db_name" TO :"mb_db_user";
 EOSQL
