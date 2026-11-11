@@ -1,3 +1,9 @@
+{{
+    config(
+    materialized='view'
+)
+}}
+
 with source as (
     select *,
            md5(product_name)::bytea                          as product_hash,
@@ -15,18 +21,20 @@ dedup as (
            price_per_item,
            loaded_at,
            row_number() over(
-            partition by product_hash
+            partition by product_hash, price_per_item
                 order by loaded_at desc)   as rn
       from source
 ),
 combine as (
     select raw_id,
            product_hash,
+           price_per_item,
            sum(quantity)        as quantity,
            sum(amount_price)    as total_price
       from source
   group by raw_id,
-           product_hash
+           product_hash,
+           price_per_item
     having count(*) > 1
 )
 
@@ -47,5 +55,5 @@ select dedup.raw_id,
        dedup.loaded_at
   from dedup
 left join combine
-using (raw_id, product_hash)
+using (raw_id, product_hash, price_per_item)
 where rn = 1

@@ -11,7 +11,7 @@ with source as (
            '{{ ref('product_dedup') }}'  as record_source
     from {{ ref('product_dedup') }}
 )
-select *
+select distinct *
   from source
 
 {% if is_incremental() %}

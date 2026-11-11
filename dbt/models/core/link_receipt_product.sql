@@ -7,11 +7,12 @@
 
 with source as (
     select *,
-           md5(concat(receipt_hash, product_hash))::bytea         as receipt_product_hash
-      from (select md5(concat(receipt_id, date_purchase))::bytea  as receipt_hash,
-                   md5(product_name)::bytea                       as product_hash,
-                   current_timestamp::timestamp                   as load_date,
-                   '{{ref('receipt_items')}}'                     as record_source
+           md5(concat(receipt_hash, product_hash, price_per_item))::bytea    as receipt_product_hash
+      from (select md5(concat(receipt_id, date_purchase))::bytea             as receipt_hash,
+                   md5(product_name)::bytea                                  as product_hash,
+                   price_per_item,
+                   current_timestamp::timestamp                              as load_date,
+                   '{{ref('receipt_items')}}'                                as record_source
               from {{ref('receipt_items')}}) as t
 ),
 dedup as (
