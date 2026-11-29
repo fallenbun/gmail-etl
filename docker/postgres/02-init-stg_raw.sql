@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS stg_raw.emails (
 
 CREATE TABLE IF NOT EXISTS stg_raw.email_errors (
     raw_id          SERIAL PRIMARY KEY,
-    message_id      VARCHAR(16) NOT NULL,
+    message_id      VARCHAR(16) NOT NULL REFERENCES stg_raw.emails(message_id) ON DELETE CASCADE,
     created_at      TIMESTAMP DEFAULT now(),
     traceback       TEXT NOT NULL
 );

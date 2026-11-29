@@ -73,26 +73,17 @@ class ReceiptLoader:
                     "message_id": msg_id,
                     "receipt_id": parsed['receipt_id'],
                     "date_purchase": parsed['date_purchase'],
-                    "total_sum": float(parsed['total_sum']),
+                    "total_sum": float(parsed['total_sum'].replace(',', '.')),
                     "store_json": json.dumps(parsed['store'], ensure_ascii=False),
                     "items_json": json.dumps(parsed['items'], ensure_ascii=False)
                 }
                 self._insert_parsed(record)
                 self._update_parsed_status(raw_id=raw_id, status=1)
                 self.conn.commit()
-            except psycopg2.Error as error:
-                self.conn.rollback()
+            except Exception as error:
                 logger.error("Fail loading receipt %s: %s", msg_id, error)
-                self._update_parsed_status(
-                    raw_id=raw_id,
-                    status=-1,
-                    msg_id=msg_id,
-                    error_traceback=traceback.format_exc(),
-                )
-                self.conn.commit()
-                raise RuntimeError(f"Fail loading receipt {msg_id}: {error}") from error
-            except ReceiptParserError as error:
-                logger.error("Fail loading receipt %s: %s", msg_id, error)
+                if isinstance(error, psycopg2.Error):
+                    self.conn.rollback()
                 self._update_parsed_status(
                     raw_id=raw_id,
                     status=-1,
